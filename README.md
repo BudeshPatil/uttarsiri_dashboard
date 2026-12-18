@@ -31,26 +31,30 @@ npm run dev
 
 Login with the seeded admin (`admin@uttarsiri.com` / `ChangeMe@12345` unless overridden).
 
-## Phase 2 modules
+## Ecommerce modules
 
 | Module | Route | Notes |
 |---|---|---|
-| Dashboard overview | `/dashboard` | Live products/categories/low-stock/users; orders/revenue/vendors placeholder until later APIs |
-| Categories | `/categories` | Multilingual CRUD, image upload, parent/subcategory, order, status |
-| Products list | `/products` | Search, filters, pagination, bulk activate/deactivate/delete |
-| Product form | `/products/new`, `/products/:id/edit` | Sections A–E: basics, descriptions, images, variants/pricing, extras |
-| Bulk import | `/products/import` | CSV/Excel template, validation preview, import summary |
-| Inventory | `/inventory` | Stock overview, low-stock, adjustments, movement history |
-| Translations | `/translations` | EN/KN/HI editing + completion status + reviewed protection |
+| Dashboard overview | `/dashboard` | Commerce KPIs, catalogue stats, quick links, sales trend |
+| Analytics | `/analytics` | Sales, orders, products, inventory, customers, vendors |
+| Orders | `/orders` | Storefront order list + detail modal (analytics admin feed) |
+| Customers | `/customers` | Storefront shopper CRUD (separate from staff users) |
+| Carts | `/carts` | Admin overview of active carts (`/admin/carts`) |
+| Wishlists | `/wishlists` | Admin overview of saved products (`/admin/wishlists`) |
+| Coupons | `/coupons` | Promo code CRUD |
+| Categories / Subcategories | `/categories`, `/subcategories` | Multilingual catalogue structure |
+| Products | `/products` | List, form, bulk import |
+| Inventory | `/inventory` | Stock overview + adjustments |
+| Translations | `/translations` | EN/KN/HI editing + reviewed protection |
 
-Existing CMS modules (banners, blogs, FAQs, users/roles, settings, etc.) remain available.
+CMS / system modules (banners, blogs, FAQs, users/roles, settings, etc.) remain under Content and System in the sidebar.
 
 ## Design
 
-Green-and-white Uttar Siri admin shell (`#0e782c` primary). Reuses shared `PageHeader`, `Modal`, `FormField`, `ImageUploadField`, tables and pagination.
+Uttar Siri green + yellow admin shell (`#0e782c` / `#f5f10a`), Outfit + Plus Jakarta Sans. Grouped ecommerce sidebar with brand stripe and accent active states.
 
 ## Notes
 
-- No hardcoded catalogue data — all commerce screens call backend APIs.
+- No hardcoded catalogue data — commerce screens call backend APIs.
 - Manually reviewed translations are marked via `__i18n_reviewed` in `search_aliases` and are not overwritten by bulk import.
-- Orders / revenue / vendors cards remain `0` until those backend modules exist.
+- Restart `uttarsiri_nodejs` after pulling so `/admin/carts` and `/admin/wishlists` are available.

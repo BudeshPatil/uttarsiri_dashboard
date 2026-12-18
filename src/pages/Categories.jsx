@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, FolderTree } from 'lucide-react';
 import categoryService from '@/services/category.service';
 import PageHeader, { AlertMessage } from '@/components/admin/PageHeader';
 import StatusBadge from '@/components/admin/StatusBadge';
@@ -17,7 +18,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { getMediaUrl } from '@/config/api';
 
 const emptyForm = {
-  parent_category_id: null,
   name_en: '',
   name_kn: '',
   name_hi: '',
@@ -29,9 +29,10 @@ const emptyForm = {
   status: 'active',
 };
 
+/** Root categories only — subcategories are managed on a separate page. */
 export default function CategoriesPage() {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
-  const [allParents, setAllParents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -44,26 +45,13 @@ export default function CategoriesPage() {
   const [search, setSearch] = useState('');
   const { page, limit, pagination, setPagination, changePage, changeLimit, query } = usePaginationState();
 
-  const parentOptions = useMemo(
-    () => allParents.filter((item) => !editing || item.category_id !== editing.category_id),
-    [allParents, editing],
-  );
-
-  const fetchParents = useCallback(async () => {
-    try {
-      const response = await categoryService.getAll({ limit: 200, parent_category_id: 'root' });
-      setAllParents(response.data?.categories || []);
-    } catch {
-      setAllParents([]);
-    }
-  }, []);
-
   const fetchItems = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
       const response = await categoryService.getAll({
         ...query,
+        parent_category_id: 'root',
         status: statusFilter === 'all' ? undefined : statusFilter,
         search: search || undefined,
       });
@@ -79,10 +67,6 @@ export default function CategoriesPage() {
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
-
-  useEffect(() => {
-    fetchParents();
-  }, [fetchParents]);
 
   useEffect(() => {
     if (!success && !error) return undefined;
@@ -101,17 +85,16 @@ export default function CategoriesPage() {
     setFormData(emptyForm);
   };
 
-  const openCreate = (parentId = null) => {
+  const openCreate = () => {
     setEditing(null);
     const nextOrder = items.reduce((max, item) => Math.max(max, Number(item.display_order) || 0), 0) + 1;
-    setFormData({ ...emptyForm, parent_category_id: parentId, display_order: nextOrder });
+    setFormData({ ...emptyForm, display_order: nextOrder });
     setShowModal(true);
   };
 
   const openEdit = (item) => {
     setEditing(item);
     setFormData({
-      parent_category_id: item.parent_category_id || null,
       name_en: item.name_en || '',
       name_kn: item.name_kn || '',
       name_hi: item.name_hi || '',
@@ -147,7 +130,7 @@ export default function CategoriesPage() {
       setError('');
       const payload = {
         ...formData,
-        parent_category_id: formData.parent_category_id || null,
+        parent_category_id: null,
         display_order: Number(formData.display_order) || 0,
       };
       if (editing) {
@@ -159,7 +142,6 @@ export default function CategoriesPage() {
       }
       closeModal();
       fetchItems();
-      fetchParents();
     } catch (err) {
       setError(err.message || 'Failed to save category');
     } finally {
@@ -168,36 +150,34 @@ export default function CategoriesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this category? Subcategories and assigned products must be cleared first.')) return;
+    if (!window.confirm('Delete this category? Remove its subcategories and reassign products first.')) return;
     try {
       await categoryService.remove(id);
       setSuccess('Category deleted successfully');
       fetchItems();
-      fetchParents();
     } catch (err) {
       setError(err.message || 'Failed to delete category');
     }
-  };
-
-  const parentName = (parentId) => {
-    if (!parentId) return '—';
-    const parent = allParents.find((item) => item.category_id === parentId)
-      || items.find((item) => item.category_id === parentId);
-    return parent?.name_en || parentId;
   };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <PageHeader
         title="Categories"
-        description="Manage grocery categories and subcategories in English, Kannada and Hindi"
+        description="Manage root grocery categories. Add types (Raw / Atta & ready) from Subcategories."
         onRefresh={fetchItems}
         isRefreshing={loading}
         actions={(
-          <Button onClick={() => openCreate(null)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add Category
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => navigate('/subcategories')}>
+              <FolderTree className="w-4 h-4 mr-2" />
+              Subcategories
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Category
+            </Button>
+          </div>
         )}
       />
       <AlertMessage message={error} />
@@ -229,7 +209,6 @@ export default function CategoriesPage() {
                 <TableHead>Name (EN)</TableHead>
                 <TableHead className="hidden md:table-cell">Kannada</TableHead>
                 <TableHead className="hidden lg:table-cell">Hindi</TableHead>
-                <TableHead className="hidden sm:table-cell">Parent</TableHead>
                 <TableHead>Order</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -237,9 +216,9 @@ export default function CategoriesPage() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8">Loading...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center py-8">Loading...</TableCell></TableRow>
               ) : items.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8">No categories found</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center py-8">No categories found</TableCell></TableRow>
               ) : items.map((item) => (
                 <TableRow key={item.category_id}>
                   <TableCell>
@@ -252,15 +231,21 @@ export default function CategoriesPage() {
                   <TableCell className="font-medium">{item.name_en}</TableCell>
                   <TableCell className="hidden md:table-cell">{item.name_kn || '—'}</TableCell>
                   <TableCell className="hidden lg:table-cell">{item.name_hi || '—'}</TableCell>
-                  <TableCell className="hidden sm:table-cell text-gray-500">{parentName(item.parent_category_id)}</TableCell>
                   <TableCell>{item.display_order ?? 0}</TableCell>
                   <TableCell><StatusBadge status={item.status} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" title="Add subcategory" onClick={() => openCreate(item.category_id)}>
-                        <Plus className="w-4 h-4 text-green-700" />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Manage subcategories"
+                        onClick={() => navigate(`/subcategories?parent=${item.category_id}`)}
+                      >
+                        <FolderTree className="w-4 h-4 text-green-700" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(item)}><Pencil className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(item)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(item.category_id)}>
                         <Trash2 className="w-4 h-4 text-red-600" />
                       </Button>
@@ -285,7 +270,7 @@ export default function CategoriesPage() {
 
       <Modal
         open={showModal}
-        title={editing ? 'Edit Category' : formData.parent_category_id ? 'Add Subcategory' : 'Add Category'}
+        title={editing ? 'Edit Category' : 'Add Category'}
         onClose={closeModal}
         footer={(
           <>
@@ -295,21 +280,6 @@ export default function CategoriesPage() {
         )}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FormField label="Parent category">
-            <Select
-              value={formData.parent_category_id || 'root'}
-              onValueChange={(value) => updateForm({ parent_category_id: value === 'root' ? null : value })}
-            >
-              <SelectTrigger><SelectValue placeholder="Root category" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="root">Root category</SelectItem>
-                {parentOptions.map((item) => (
-                  <SelectItem key={item.category_id} value={item.category_id}>{item.name_en}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <FormField label="Name (English)" required>
               <Input value={formData.name_en} onChange={(e) => updateForm({ name_en: e.target.value })} required />

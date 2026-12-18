@@ -6,8 +6,8 @@ export default function PageHeader({ title, description, onRefresh, isRefreshing
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        {description && <p className="text-sm text-gray-500 mt-1">{description}</p>}
+        <h1 className="font-display text-2xl font-bold text-foreground tracking-tight">{title}</h1>
+        {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
       </div>
       <div className="flex items-center gap-2">
         {onRefresh && (
@@ -22,27 +22,28 @@ export default function PageHeader({ title, description, onRefresh, isRefreshing
   );
 }
 
-export function StatCard({ title, value, icon: Icon, tone = 'blue' }) {
+export function StatCard({ title, value, icon: Icon, tone = 'brand' }) {
   const tones = {
-    blue: 'from-blue-500 to-blue-600',
-    green: 'from-green-500 to-green-600',
-    amber: 'from-amber-500 to-amber-600',
+    brand: 'from-[#0e782c] to-[#0c6a27]',
+    blue: 'from-sky-500 to-sky-600',
+    green: 'from-[#0e782c] to-[#0c6a27]',
+    amber: 'from-amber-400 to-amber-500',
     red: 'from-red-500 to-red-600',
-    purple: 'from-purple-500 to-purple-600',
+    purple: 'from-violet-500 to-violet-600',
   };
 
   return (
-    <Card className="border-0 shadow-lg">
+    <Card className="border border-border/80 shadow-sm bg-card overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-gray-600">{title}</CardTitle>
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
         {Icon && (
-          <div className={`p-2 rounded-lg bg-gradient-to-br ${tones[tone] || tones.blue}`}>
+          <div className={`p-2 rounded-lg bg-gradient-to-br ${tones[tone] || tones.brand} shadow-sm`}>
             <Icon className="w-4 h-4 text-white" />
           </div>
         )}
       </CardHeader>
       <CardContent>
-        <div className="text-3xl font-bold text-gray-900">{value ?? '—'}</div>
+        <div className="font-display text-3xl font-bold text-foreground">{value ?? '—'}</div>
       </CardContent>
     </Card>
   );
@@ -52,9 +53,9 @@ export function AlertMessage({ type = 'error', message }) {
   if (!message) return null;
 
   const styles = {
-    error: 'bg-red-50 border-red-200 text-red-700',
-    success: 'bg-green-50 border-green-200 text-green-700',
-    info: 'bg-blue-50 border-blue-200 text-blue-700',
+    error: 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950/40 dark:border-red-900/50 dark:text-red-300',
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-900/50 dark:text-emerald-300',
+    info: 'bg-sky-50 border-sky-200 text-sky-800 dark:bg-sky-950/40 dark:border-sky-900/50 dark:text-sky-300',
   };
 
   return (
