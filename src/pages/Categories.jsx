@@ -7,6 +7,7 @@ import StatusBadge from '@/components/admin/StatusBadge';
 import Modal from '@/components/admin/Modal';
 import FormField from '@/components/admin/FormField';
 import ImageUploadField from '@/components/admin/ImageUploadField';
+import GalleryUploadField from '@/components/admin/GalleryUploadField';
 import Pagination from '@/components/ui/pagination';
 import usePaginationState from '@/hooks/usePaginationState';
 import { uploadFile } from '@/lib/uploadHelpers';
@@ -25,6 +26,7 @@ const emptyForm = {
   description_kn: '',
   description_hi: '',
   image: '',
+  gallery_images: [],
   display_order: 0,
   status: 'active',
 };
@@ -41,6 +43,7 @@ export default function CategoriesPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const { page, limit, pagination, setPagination, changePage, changeLimit, query } = usePaginationState();
@@ -102,6 +105,7 @@ export default function CategoriesPage() {
       description_kn: item.description_kn || '',
       description_hi: item.description_hi || '',
       image: item.image || '',
+      gallery_images: Array.isArray(item.gallery_images) ? item.gallery_images : [],
       display_order: item.display_order ?? 0,
       status: item.status || 'active',
     });
@@ -123,6 +127,27 @@ export default function CategoriesPage() {
     }
   };
 
+  const handleGalleryUpload = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    try {
+      setUploadingGallery(true);
+      const urls = [];
+      for (const file of files) {
+        urls.push(await uploadFile(file));
+      }
+      setFormData((prev) => ({
+        ...prev,
+        gallery_images: [...(prev.gallery_images || []), ...urls],
+      }));
+    } catch (err) {
+      setError(err.message || 'Gallery upload failed');
+    } finally {
+      setUploadingGallery(false);
+      event.target.value = '';
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -132,6 +157,7 @@ export default function CategoriesPage() {
         ...formData,
         parent_category_id: null,
         display_order: Number(formData.display_order) || 0,
+        gallery_images: Array.isArray(formData.gallery_images) ? formData.gallery_images : [],
       };
       if (editing) {
         await categoryService.update(editing.category_id, payload);
@@ -310,6 +336,15 @@ export default function CategoriesPage() {
             onChange={(image) => updateForm({ image })}
             uploading={uploading}
             onUpload={handleUpload}
+          />
+
+          <GalleryUploadField
+            label="Category gallery images"
+            hint="Additional images shown on category pages. The main category image stays separate."
+            value={formData.gallery_images}
+            onChange={(gallery_images) => updateForm({ gallery_images })}
+            uploading={uploadingGallery}
+            onUpload={handleGalleryUpload}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

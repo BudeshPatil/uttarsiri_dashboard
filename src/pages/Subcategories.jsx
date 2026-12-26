@@ -8,6 +8,7 @@ import StatusBadge from '@/components/admin/StatusBadge';
 import Modal from '@/components/admin/Modal';
 import FormField from '@/components/admin/FormField';
 import ImageUploadField from '@/components/admin/ImageUploadField';
+import GalleryUploadField from '@/components/admin/GalleryUploadField';
 import Pagination from '@/components/ui/pagination';
 import usePaginationState from '@/hooks/usePaginationState';
 import { uploadFile } from '@/lib/uploadHelpers';
@@ -27,6 +28,7 @@ const emptyForm = {
   description_kn: '',
   description_hi: '',
   image: '',
+  gallery_images: [],
   display_order: 0,
   status: 'active',
 };
@@ -47,6 +49,7 @@ export default function SubcategoriesPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [parentFilter, setParentFilter] = useState(parentFromUrl);
@@ -137,6 +140,7 @@ export default function SubcategoriesPage() {
       description_kn: item.description_kn || '',
       description_hi: item.description_hi || '',
       image: item.image || '',
+      gallery_images: Array.isArray(item.gallery_images) ? item.gallery_images : [],
       display_order: item.display_order ?? 0,
       status: item.status || 'active',
     });
@@ -158,6 +162,27 @@ export default function SubcategoriesPage() {
     }
   };
 
+  const handleGalleryUpload = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    try {
+      setUploadingGallery(true);
+      const urls = [];
+      for (const file of files) {
+        urls.push(await uploadFile(file));
+      }
+      setFormData((prev) => ({
+        ...prev,
+        gallery_images: [...(prev.gallery_images || []), ...urls],
+      }));
+    } catch (err) {
+      setError(err.message || 'Gallery upload failed');
+    } finally {
+      setUploadingGallery(false);
+      event.target.value = '';
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.parent_category_id) {
@@ -170,6 +195,7 @@ export default function SubcategoriesPage() {
       const payload = {
         ...formData,
         display_order: Number(formData.display_order) || 0,
+        gallery_images: Array.isArray(formData.gallery_images) ? formData.gallery_images : [],
       };
       if (editing) {
         await subcategoryService.update(editing.category_id, payload);
@@ -383,6 +409,15 @@ export default function SubcategoriesPage() {
             onChange={(image) => updateForm({ image })}
             uploading={uploading}
             onUpload={handleUpload}
+          />
+
+          <GalleryUploadField
+            label="Subcategory gallery images"
+            hint="Additional images shown on subcategory pages. The main subcategory image stays separate."
+            value={formData.gallery_images}
+            onChange={(gallery_images) => updateForm({ gallery_images })}
+            uploading={uploadingGallery}
+            onUpload={handleGalleryUpload}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
